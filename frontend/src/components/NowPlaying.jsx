@@ -203,7 +203,7 @@ export default function NowPlaying() {
                 <div className="chips fp-chips">
                   {current.genre && <span className="chip">{current.genre}</span>}
                   <span className="chip">Track {current.track_number}</span>
-                  <span className="chip demo" title="Film soundtracks are copyrighted, so a royalty-free demo track plays in their place.">Demo audio</span>
+                  {!current.has_own_audio && <span className="chip demo" title="Film soundtracks are copyrighted, so a royalty-free demo track plays in their place. Put your own copy in backend/media to hear the real song.">Demo audio</span>}
                 </div>
               </motion.div>
             </AnimatePresence>

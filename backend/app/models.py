@@ -56,6 +56,12 @@ class Song(Base):
 
     album: Mapped[Album] = relationship(back_populates="songs", lazy="joined")
 
+    @property
+    def has_own_audio(self) -> bool:
+        from .media import local_file
+
+        return local_file(self.title) is not None
+
 
 class Playlist(Base):
     __tablename__ = "playlists"

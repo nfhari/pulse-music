@@ -37,7 +37,7 @@ export default function Home() {
         {user ? ', ' : ''}
         <span className="gradient-text">{user?.display_name ?? ''}</span>
       </h1>
-      <p className="subtitle">Telugu hits from 1985 to today. Pick a song and press play.</p>
+      <p className="subtitle">Telugu hits from 1990 to today. Pick a song and press play.</p>
       {error && <div className="error">{error}</div>}
 
       <motion.button

@@ -1,7 +1,7 @@
 export const BASE = import.meta.env.VITE_API_URL ?? ''
 
 // Audio is streamed through the API so the visualizer can analyse it (same origin + CORS).
-export const streamUrl = (song) => `${BASE}/api/songs/${song.id}/stream`
+export const streamUrl = (song) => `${BASE}/api/songs/${song.id}/stream?src=${song.has_own_audio ? 'own' : 'demo'}`
 
 export class ApiError extends Error {
   constructor(status, message) {

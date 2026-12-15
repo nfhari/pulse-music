@@ -1,6 +1,6 @@
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from fastapi.responses import StreamingResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session, selectinload
 from starlette.background import BackgroundTask
@@ -8,6 +8,7 @@ from starlette.background import BackgroundTask
 from .. import models, schemas
 from ..config import settings
 from ..db import get_db
+from ..media import MEDIA_TYPES, local_file
 
 router = APIRouter(prefix="/api", tags=["catalog"])
 
@@ -51,7 +52,7 @@ def get_song(song_id: int, db: Session = Depends(get_db)):
     return _get_song(db, song_id)
 
 
-_PASS_HEADERS = ("content-type", "content-length", "content-range", "accept-ranges", "cache-control")
+_PASS_HEADERS = ("content-type", "content-length", "content-range", "accept-ranges")
 
 
 @router.get("/songs/{song_id}/stream")
@@ -61,7 +62,11 @@ async def stream_song(song_id: int, request: Request, db: Session = Depends(get_
     Serving it from our own origin (with CORS) lets the browser's Web Audio analyser read the
     sound for the player's visualizer. Range requests are passed through so seeking works.
     """
-    url = _get_song(db, song_id).audio_url
+    song = _get_song(db, song_id)
+    path = local_file(song.title)
+    if path is not None:  # your own copy in backend/media wins over the demo track
+        return FileResponse(path, media_type=MEDIA_TYPES[path.suffix.lower()], headers={"Cache-Control": "no-cache"})
+    url = song.audio_url
     headers = {"Range": request.headers["range"]} if "range" in request.headers else {}
     client = httpx.AsyncClient(follow_redirects=True, timeout=30)
     upstream = await client.send(client.build_request("GET", url, headers=headers), stream=True)
@@ -76,6 +81,8 @@ async def stream_song(song_id: int, request: Request, db: Session = Depends(get_
 
     out = {k: v for k, v in upstream.headers.items() if k.lower() in _PASS_HEADERS}
     out.setdefault("accept-ranges", "bytes")
+    # Don't let the browser keep a song's audio for weeks: the mapping can change.
+    out["cache-control"] = "no-cache"
     return StreamingResponse(upstream.aiter_raw(), status_code=upstream.status_code, headers=out,
                              background=BackgroundTask(close))
 

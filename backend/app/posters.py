@@ -31,28 +31,53 @@ def _auth(key: str) -> tuple[dict, dict]:
     return {}, {"api_key": key}
 
 
-def find_poster(title: str, year: int | None, key: str, client: httpx.Client | None = None) -> str | None:
-    """Return a poster image URL for a Telugu film, or None if TMDB has none."""
+def _norm(s: str) -> str:
+    return "".join(ch for ch in s.lower() if ch.isalnum())
+
+
+def find_movie(title: str, year: int | None, key: str, client: httpx.Client | None = None) -> dict | None:
+    """Find the Telugu film on TMDB: exact title + year first, then year, then title."""
     headers, params = _auth(key)
     own = client is None
     client = client or httpx.Client(timeout=10)
     try:
-        for query in ({"year": year} if year else {}, {}):  # retry without the year if nothing matched
-            res = client.get(
-                f"{API}/search/movie",
-                params={**params, "query": title, "include_adult": "false", **query},
-                headers=headers,
-            )
-            res.raise_for_status()
-            results = [r for r in res.json().get("results", []) if r.get("poster_path")]
-            telugu = [r for r in results if r.get("original_language") == "te"]
-            best = (telugu or results or [None])[0]
-            if best:
-                return IMAGE_BASE + best["poster_path"]
-        return None
+        telugu: list[dict] = []
+        for query in ({"year": year} if year else {}, {}):
+            for page in (1, 2, 3):
+                res = client.get(
+                    f"{API}/search/movie",
+                    params={**params, "query": title, "include_adult": "false", "page": page, **query},
+                    headers=headers,
+                )
+                res.raise_for_status()
+                data = res.json()
+                telugu += [r for r in data.get("results", []) if r.get("original_language") == "te"]
+                if page >= data.get("total_pages", 1):
+                    break
+            if telugu:
+                break
+
+        def year_of(r):
+            return int((r.get("release_date") or "0")[:4] or 0)
+
+        for ok in (
+            lambda r: _norm(r.get("title", "")) == _norm(title) and year_of(r) == year,
+            lambda r: year_of(r) == year,
+            lambda r: _norm(r.get("title", "")) == _norm(title),
+        ):
+            match = [r for r in telugu if ok(r)]
+            if match:
+                return match[0]
+        return telugu[0] if telugu else None
     finally:
         if own:
             client.close()
+
+
+def find_poster(title: str, year: int | None, key: str, client: httpx.Client | None = None) -> str | None:
+    """Return a poster image URL for a Telugu film, or None if TMDB has none."""
+    movie = find_movie(title, year, key, client)
+    return IMAGE_BASE + movie["poster_path"] if movie and movie.get("poster_path") else None
 
 
 def fill_posters(db: Session, key: str | None = None, client: httpx.Client | None = None) -> int:

@@ -48,7 +48,7 @@ export function PlayerProvider({ children }) {
   useEffect(() => {
     const audio = audioRef.current
     if (!audio || !current) return
-    const key = `${current.id}`
+    const key = streamUrl(current)
     if (srcKeyRef.current !== key) {
       srcKeyRef.current = key
       audio.src = streamUrl(current)

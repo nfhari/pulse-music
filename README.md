@@ -20,7 +20,9 @@ cd backend; python -m venv .venv; .\.venv\Scripts\pip install -r requirements.tx
 cd ..\frontend; npm install; npm run dev        # UI on http://localhost:5173
 ```
 
-The catalog is **Telugu film songs from 1985 onwards**. For testing, only one album is loaded by default: *Geethanjali* (1989, 5 songs). Set `SEED_ALBUMS=all` to load all 54 songs from 21 films, from *Swathi Muthyam* (1986) to *RRR* and *Sita Ramam* (2022). The API only returns this slice of the catalog. You can change it with the `CATALOG_LANGUAGE` and `CATALOG_MIN_YEAR` settings. Without Docker, set `DATABASE_URL=sqlite:///./dev.db` for a quick try.
+The catalog is the **top 100 Telugu film albums from 1990 onwards** (`backend/app/catalog_data.py`), with every film, year and composer checked against TMDB (`scripts/verify_catalog.py`). Albums are added 10 at a time: `SEED_ALBUMS=10` loads the first batch, `20` loads the next, and so on, while `all` loads every album. Raising the number adds albums without touching the existing ones or playlists. The API only shows Telugu films from `CATALOG_MIN_YEAR` (1990) onwards. Without Docker, set `DATABASE_URL=sqlite:///./dev.db` for a quick try.
+
+**Your own audio:** put a file named after a song in `backend/media` (for example `naatu-naatu.mp3`) and it plays in place of the demo track. That folder is git-ignored, so the files stay on your PC. Don't host copyrighted audio publicly.
 
 ### Licensed audio
 

@@ -24,6 +24,7 @@ class AlbumBrief(ORM):
 class SongOut(ORM):
     id: int
     title: str
+    has_own_audio: bool = False
     track_number: int
     duration_seconds: int
     audio_url: str
@@ -38,6 +39,7 @@ class AlbumOut(AlbumBrief):
 class SongInAlbum(ORM):
     id: int
     title: str
+    has_own_audio: bool = False
     track_number: int
     duration_seconds: int
     audio_url: str

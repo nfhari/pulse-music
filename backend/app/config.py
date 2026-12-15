@@ -10,11 +10,14 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:5173"
     # The app only shows this part of the catalog.
     catalog_language: str = "Telugu"
-    catalog_min_year: int = 1985
-    # Which films to load into the catalog: comma-separated titles, or "all".
-    seed_albums: str = "Geethanjali"
+    catalog_min_year: int = 1990
+    # How much of the top-100 list to load: a count ("10"), "all", or film titles.
+    seed_albums: str = "10"
     # Free key from themoviedb.org; enables film posters as album thumbnails.
     tmdb_api_key: str = ""
+    # Folder of your own audio files (e.g. om-namaha.mp3). A file named after a song plays
+    # instead of the demo track. For local testing only: don't host copyrighted audio.
+    media_dir: str = "media"
 
     @property
     def sqlalchemy_url(self) -> str:

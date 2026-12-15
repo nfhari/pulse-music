@@ -32,14 +32,14 @@ def test_health(client):
     assert client.get("/api/health").json() == {"status": "ok"}
 
 
-def test_catalog_is_telugu_from_1985(client):
-    songs = client.get("/api/songs").json()
-    assert len(songs) == 54
+def test_catalog_is_telugu_from_1990(client):
+    songs = client.get("/api/songs", params={"limit": 200}).json()
+    assert len(songs) == 173
     assert all(s["album"]["language"] == "Telugu" for s in songs)
-    assert min(s["album"]["release_year"] for s in songs) >= 1985
+    assert min(s["album"]["release_year"] for s in songs) >= 1990
     albums = client.get("/api/albums").json()
-    assert len(albums) == 21
-    assert albums[0]["release_year"] == 2022  # newest first
+    assert len(albums) == 100
+    assert albums[0]["release_year"] == 2024  # newest first
     album = client.get(f"/api/albums/{albums[0]['id']}").json()
     assert album["songs"]
 
@@ -72,21 +72,21 @@ def test_artist_details(client):
     keeravani = next(a["artist"] for a in albums if a["artist"]["name"] == "M. M. Keeravani")
     artist = client.get(f"/api/artists/{keeravani['id']}").json()
     assert [a["title"] for a in artist["albums"]][0] == "RRR"
-    assert len(artist["albums"]) == 5
+    assert len(artist["albums"]) == 12
     assert "Epic" in artist["genres"]
     assert client.get("/api/artists/9999").status_code == 404
 
 
 def test_search_finds_songs_albums_and_years(client):
-    res = client.get("/api/search", params={"q": "geethanjali"}).json()
-    assert res["albums"][0]["title"] == "Geethanjali"
-    assert len(res["songs"]) == 5
+    res = client.get("/api/search", params={"q": "rangasthalam"}).json()
+    assert res["albums"][0]["title"] == "Rangasthalam"
+    assert len(res["songs"]) == 3
     res = client.get("/api/search", params={"q": "naatu"}).json()
     assert res["songs"][0]["title"] == "Naatu Naatu"
     res = client.get("/api/search", params={"q": "rahman"}).json()
-    assert {a["title"] for a in res["albums"]} == {"Roja", "Ye Maaya Chesave"}
-    res = client.get("/api/search", params={"q": "1989"}).json()
-    assert {a["title"] for a in res["albums"]} == {"Geethanjali", "Siva"}
+    assert {a["title"] for a in res["albums"]} == {"Ye Maaya Chesave"}
+    res = client.get("/api/search", params={"q": "1991"}).json()
+    assert {a["title"] for a in res["albums"]} == {"Aditya 369", "Kshana Kshanam", "Gang Leader"}
 
 
 def test_login(client):
@@ -122,13 +122,31 @@ def test_playlists_are_private(client):
     assert client.delete(f"/api/playlists/{pl['id']}", headers=other).status_code == 404
 
 
-def test_default_seed_is_one_album(monkeypatch):
+def test_default_seed_is_first_batch(monkeypatch):
     from app import seed as seed_module
 
-    monkeypatch.setattr(seed_module.settings, "seed_albums", "Geethanjali")
+    monkeypatch.setattr(seed_module.settings, "seed_albums", "10")
     films = seed_module.wanted_catalog()
-    assert [f[0] for f in films] == ["Geethanjali"]
-    assert len(films[0][5]) == 5
+    assert len(films) == 10 and films[0][0] == "Jagadeka Veerudu Athiloka Sundari"
+
+
+def test_growing_the_batch_keeps_existing_albums(client, monkeypatch):
+    from app import models
+    from app import seed as seed_module
+    from app.db import SessionLocal
+
+    with SessionLocal() as db:
+        monkeypatch.setattr(seed_module.settings, "seed_albums", "10")
+        seed_module.seed(db)
+        assert db.query(models.Album).count() == 10
+        first_id = db.query(models.Album).filter_by(title="Aditya 369").one().id
+        monkeypatch.setattr(seed_module.settings, "seed_albums", "20")
+        seed_module.seed(db)
+        assert db.query(models.Album).count() == 20
+        assert db.query(models.Album).filter_by(title="Aditya 369").one().id == first_id
+        monkeypatch.setattr(seed_module.settings, "seed_albums", "all")
+        seed_module.seed(db)
+        assert db.query(models.Album).count() == 100
 
 
 def test_poster_lookup_prefers_telugu_film():
@@ -173,3 +191,17 @@ def test_no_key_means_no_lookup():
 
     with SessionLocal() as db:
         assert fill_posters(db, key="") == 0
+
+
+def test_own_audio_file_replaces_demo(client, tmp_path, monkeypatch):
+    from app import media
+
+    monkeypatch.setattr(media.settings, "media_dir", str(tmp_path))
+    song = next(s for s in client.get("/api/songs", params={"limit": 200}).json() if s["title"] == "Naatu Naatu")
+    assert song["has_own_audio"] is False
+    (tmp_path / "naatu-naatu.mp3").write_bytes(b"ID3" + b"\0" * 2000)
+    song = client.get(f"/api/songs/{song['id']}").json()
+    assert song["has_own_audio"] is True
+    r = client.get(f"/api/songs/{song['id']}/stream", headers={"Range": "bytes=0-99"})
+    assert r.status_code == 206 and len(r.content) == 100
+    assert r.headers["content-type"] == "audio/mpeg"
