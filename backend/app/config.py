@@ -13,6 +13,8 @@ class Settings(BaseSettings):
     catalog_min_year: int = 1985
     # Which films to load into the catalog: comma-separated titles, or "all".
     seed_albums: str = "Geethanjali"
+    # Free key from themoviedb.org; enables film posters as album thumbnails.
+    tmdb_api_key: str = ""
 
     @property
     def sqlalchemy_url(self) -> str:

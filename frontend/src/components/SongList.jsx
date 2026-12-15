@@ -4,6 +4,7 @@ import { ListPlus, Play, X } from 'lucide-react'
 import { formatTime } from '../api'
 import { usePlayer } from '../context/PlayerContext'
 import AddToPlaylist from './AddToPlaylist'
+import Cover from './Cover'
 
 export function Equalizer() {
   return (
@@ -37,6 +38,7 @@ export default function SongList({ songs, onRemove, showAlbum = true }) {
             <button className="icon-btn" onClick={() => playQueue(songs, i)} aria-label={`Play ${song.title}`}>
               {active && isPlaying ? <Equalizer /> : <Play size={16} />}
             </button>
+            <Cover album={song.album} className="thumb" />
             <div style={{ minWidth: 0 }}>
               <div className="title" style={{ color: active ? 'var(--pink)' : undefined }}>
                 {song.title}

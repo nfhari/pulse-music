@@ -82,3 +82,8 @@ GitHub doesn't let a PR's author approve their own PR, so the bot runs as a **Gi
 * Variables: `BUG_REPORT_TO`, `MAIL_FROM`, `AZDO_ORG_URL`, `AZDO_PROJECT`, and optionally `BUG_SOURCE` and `SMTP_HOST`.
 * Secrets: `AZDO_PAT`, `SMTP_USER`, `SMTP_PASSWORD` (for Gmail, use an app password).
 * To test it, run it by hand from the Actions tab with *dry run* ticked, which prints the email instead of sending it.
+
+## Film posters
+
+Album thumbnails use each film's poster from [TMDB](https://www.themoviedb.org). Get a free API key (themoviedb.org ? Settings ? API) and put it in `backend/.env` as `TMDB_API_KEY=...`. On startup, the API looks up posters for albums that don't have one yet. Images load from TMDB's CDN and are never copied into the repo. TMDB's terms require a credit, which the sidebar shows (and the Home page shows on phones). Without a key, albums keep their gradient covers.
+

@@ -27,6 +27,10 @@ export default function Layout() {
           </NavLink>
         ))}
         <div className="sidebar-footer">
+          <p className="credit">
+            Film posters from <a href="https://www.themoviedb.org" target="_blank" rel="noreferrer">TMDB</a>. This product uses the
+            TMDB API but is not endorsed or certified by TMDB.
+          </p>
           {user ? (
             <button className="nav-link" onClick={signOut} style={{ padding: '12px 0' }}>
               <LogOut size={18} /> Sign out {user.display_name}

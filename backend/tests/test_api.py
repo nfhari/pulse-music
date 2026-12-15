@@ -128,3 +128,47 @@ def test_default_seed_is_one_album(monkeypatch):
     films = seed_module.wanted_catalog()
     assert [f[0] for f in films] == ["Geethanjali"]
     assert len(films[0][5]) == 5
+
+
+def test_poster_lookup_prefers_telugu_film():
+    import httpx
+
+    from app.posters import IMAGE_BASE, find_poster
+
+    seen = {}
+
+    def handler(request):
+        seen.update(dict(request.url.params))
+        return httpx.Response(200, json={"results": [
+            {"title": "Geethanjali", "original_language": "ml", "poster_path": "/malayalam.jpg"},
+            {"title": "Geethanjali", "original_language": "te", "poster_path": "/telugu.jpg"},
+        ]})
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    assert find_poster("Geethanjali", 1989, "abc123", client) == IMAGE_BASE + "/telugu.jpg"
+    assert seen["year"] == "1989" and seen["api_key"] == "abc123"
+
+
+def test_fill_posters_sets_cover_url(client):
+    import httpx
+
+    from app import models
+    from app.db import SessionLocal
+    from app.posters import fill_posters
+
+    def handler(request):
+        return httpx.Response(200, json={"results": [{"original_language": "te", "poster_path": "/p.jpg"}]})
+
+    with SessionLocal() as db:
+        n = fill_posters(db, key="k", client=httpx.Client(transport=httpx.MockTransport(handler)))
+        assert n == db.query(models.Album).count()
+    album = client.get("/api/albums").json()[0]
+    assert album["cover_url"].endswith("/p.jpg")
+
+
+def test_no_key_means_no_lookup():
+    from app.db import SessionLocal
+    from app.posters import fill_posters
+
+    with SessionLocal() as db:
+        assert fill_posters(db, key="") == 0

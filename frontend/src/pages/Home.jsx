@@ -55,6 +55,11 @@ export default function Home() {
 
       <h2 className="section-title">All songs</h2>
       <SongList songs={songs} />
+
+      <p className="credit mobile-credit">
+        Film posters from <a href="https://www.themoviedb.org" target="_blank" rel="noreferrer">TMDB</a>. This product uses the
+        TMDB API but is not endorsed or certified by TMDB.
+      </p>
     </>
   )
 }

@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from .config import settings
 from .db import Base, SessionLocal, engine
 from .routers import auth, catalog, playlists
+from .posters import fill_posters_in_background
 from .seed import seed
 
 
@@ -15,6 +16,7 @@ async def lifespan(_: FastAPI):
     Base.metadata.create_all(engine)
     with SessionLocal() as db:
         seed(db)
+    fill_posters_in_background()
     yield
 
 

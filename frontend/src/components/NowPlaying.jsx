@@ -8,6 +8,7 @@ import { api, formatTime } from '../api'
 import { usePlayer } from '../context/PlayerContext'
 import { Equalizer } from './SongList'
 import Visualizer from './Visualizer'
+import { artStyle, initials } from './Cover'
 
 // Round album artwork (the album name is the image) with a music-reactive ring around it.
 function AlbumArt({ album, playing }) {
@@ -23,7 +24,7 @@ function AlbumArt({ album, playing }) {
         transition={{ type: 'spring', stiffness: 160, damping: 16 }}
         style={
           album?.cover_url
-            ? { backgroundImage: `url(${album.cover_url})`, backgroundSize: 'cover' }
+            ? artStyle(album, 'center 22%')
             : { background: `linear-gradient(140deg, ${color} 0%, #2b0a5c 75%, #0d0221 100%)` }
         }
       >
@@ -78,8 +79,8 @@ function ArtistCard({ artist, currentAlbumId, onOpenAlbum }) {
         <div className="np-discography">
           {info.albums.map((a) => (
             <button key={a.id} className={`np-disc ${a.id === currentAlbumId ? 'current' : ''}`} onClick={() => onOpenAlbum(a.id)}>
-              <span className="np-disc-cover" style={{ background: `linear-gradient(135deg, ${a.color}, #1a0b3d 120%)` }}>
-                <Disc3 size={18} />
+              <span className="np-disc-cover" style={artStyle(a)}>
+                {!a.cover_url && <Disc3 size={18} />}
               </span>
               <span>
                 <span className="np-disc-title">{a.title}</span>
@@ -257,7 +258,7 @@ export default function NowPlaying() {
                 <div className="song-list">
                   {upNext.map(({ s, i }) => (
                     <button key={`${s.id}-${i}`} className="song-row np-next" onClick={() => p.playAt(i)}>
-                      <span className="np-next-cover" style={{ background: `linear-gradient(135deg, ${s.album?.color ?? '#784ba0'}, #1a0b3d 120%)` }} />
+                      <span className="np-next-cover" style={artStyle(s.album)} />
                       <span style={{ minWidth: 0, textAlign: 'left' }}>
                         <span className="title" style={{ display: 'block' }}>{s.title}</span>
                         <span className="meta">{s.album?.artist?.name}</span>
@@ -280,9 +281,9 @@ export default function NowPlaying() {
             <button className="fp-mini-info" onClick={() => p.setExpanded(true)} aria-label="Open player">
               <span
                 className={`fp-mini-art ${p.isPlaying ? 'spin' : ''}`}
-                style={{ background: `linear-gradient(140deg, ${album?.color ?? '#ff3cac'}, #2b0a5c)` }}
+                style={album?.cover_url ? artStyle(album, 'center 22%') : { background: `linear-gradient(140deg, ${album?.color ?? '#ff3cac'}, #2b0a5c)` }}
               >
-                {(album?.title ?? '?').split(' ').map((w) => w[0]).join('').slice(0, 2)}
+                {!album?.cover_url && initials(album?.title)}
               </span>
               <span style={{ minWidth: 0 }}>
                 <span className="t">{current.title}</span>
