@@ -2,6 +2,7 @@ import os
 
 os.environ["DATABASE_URL"] = "sqlite:///./test.db"
 os.environ["SEED_ALBUMS"] = "all"  # tests exercise the full catalog
+os.environ["TMDB_API_KEY"] = ""  # never call TMDB from tests
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402

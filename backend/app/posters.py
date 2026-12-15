@@ -64,8 +64,13 @@ def fill_posters(db: Session, key: str | None = None, client: httpx.Client | Non
     for album in db.scalars(select(models.Album).where(models.Album.cover_url.is_(None))).unique():
         try:
             url = find_poster(album.title, album.release_year, key, client)
+        except httpx.HTTPStatusError as exc:
+            # Log only the status: the request URL contains the API key.
+            hint = " (check TMDB_API_KEY)" if exc.response.status_code == 401 else ""
+            log.warning("TMDB lookup failed for %s: HTTP %s%s", album.title, exc.response.status_code, hint)
+            continue
         except httpx.HTTPError as exc:
-            log.warning("TMDB lookup failed for %s: %s", album.title, exc)
+            log.warning("TMDB lookup failed for %s: %s", album.title, type(exc).__name__)
             continue
         if url:
             album.cover_url = url
