@@ -1,0 +1,13 @@
+{
+  "_comment": "Fill in each person's Azure DevOps sign-in email. Roles are the keys used in work_items.json.",
+  "organization_url": "https://dev.azure.com/YOUR-ORG",
+  "project": "YOUR-PROJECT",
+  "team": "YOUR-PROJECT Team",
+  "members": {
+    "dev1": { "name": "Developer 1", "email": "dev1@example.com" },
+    "dev2": { "name": "Developer 2", "email": "dev2@example.com" },
+    "qa":   { "name": "QA Engineer", "email": "qa@example.com" },
+    "db":   { "name": "DB Specialist", "email": "db@example.com" },
+    "ui":   { "name": "UI Developer", "email": "ui@example.com" }
+  }
+}

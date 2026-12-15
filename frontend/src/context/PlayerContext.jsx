@@ -1,0 +1,146 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+
+const PlayerContext = createContext(null)
+
+export function PlayerProvider({ children }) {
+  const audioRef = useRef(null)
+  if (audioRef.current === null && typeof Audio !== 'undefined') {
+    audioRef.current = new Audio()
+    audioRef.current.preload = 'metadata'
+  }
+
+  const [queue, setQueue] = useState([])
+  const [index, setIndex] = useState(-1)
+  const [isPlaying, setIsPlaying] = useState(false)
+  const [progress, setProgress] = useState(0)
+  const [duration, setDuration] = useState(0)
+  const [volume, setVolumeState] = useState(0.8)
+  const [shuffle, setShuffle] = useState(false)
+  const [repeat, setRepeat] = useState(false)
+
+  const current = index >= 0 ? queue[index] : null
+
+  // Load a new source whenever the current track changes.
+  useEffect(() => {
+    const audio = audioRef.current
+    if (!audio || !current) return
+    if (audio.src !== current.audio_url) {
+      audio.src = current.audio_url
+      setProgress(0)
+      setDuration(current.duration_seconds ?? 0)
+    }
+    audio.play().then(() => setIsPlaying(true)).catch(() => setIsPlaying(false))
+  }, [current])
+
+  useEffect(() => {
+    if (audioRef.current) audioRef.current.volume = volume
+  }, [volume])
+
+  const next = useCallback(() => {
+    if (!queue.length) return
+    if (shuffle && queue.length > 1) {
+      let n = index
+      while (n === index) n = Math.floor(Math.random() * queue.length)
+      setIndex(n)
+    } else {
+      setIndex((i) => (i + 1) % queue.length)
+    }
+  }, [queue.length, shuffle, index])
+
+  const previous = useCallback(() => {
+    const audio = audioRef.current
+    // Like most players: restart the song if we're more than 3 seconds in.
+    if (audio && audio.currentTime > 3) {
+      audio.currentTime = 0
+      return
+    }
+    if (!queue.length) return
+    setIndex((i) => (i - 1 + queue.length) % queue.length)
+  }, [queue.length])
+
+  useEffect(() => {
+    const audio = audioRef.current
+    if (!audio) return
+    const onTime = () => setProgress(audio.currentTime)
+    const onMeta = () => Number.isFinite(audio.duration) && setDuration(audio.duration)
+    const onPlay = () => setIsPlaying(true)
+    const onPause = () => setIsPlaying(false)
+    const onEnded = () => {
+      if (repeat) {
+        audio.currentTime = 0
+        audio.play()
+      } else next()
+    }
+    audio.addEventListener('timeupdate', onTime)
+    audio.addEventListener('loadedmetadata', onMeta)
+    audio.addEventListener('play', onPlay)
+    audio.addEventListener('pause', onPause)
+    audio.addEventListener('ended', onEnded)
+    return () => {
+      audio.removeEventListener('timeupdate', onTime)
+      audio.removeEventListener('loadedmetadata', onMeta)
+      audio.removeEventListener('play', onPlay)
+      audio.removeEventListener('pause', onPause)
+      audio.removeEventListener('ended', onEnded)
+    }
+  }, [next, repeat])
+
+  const playQueue = useCallback((songs, startIndex = 0) => {
+    if (!songs?.length) return
+    setQueue(songs)
+    setIndex(startIndex)
+  }, [])
+
+  const togglePlay = useCallback(() => {
+    const audio = audioRef.current
+    if (!audio || !current) return
+    if (audio.paused) audio.play().catch(() => {})
+    else audio.pause()
+  }, [current])
+
+  const seek = useCallback((seconds) => {
+    if (audioRef.current) audioRef.current.currentTime = seconds
+    setProgress(seconds)
+  }, [])
+
+  // Keyboard shortcuts and OS media keys (lock screen controls on phones).
+  useEffect(() => {
+    const onKey = (e) => {
+      if (['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return
+      if (e.code === 'Space') {
+        e.preventDefault()
+        togglePlay()
+      } else if (e.code === 'ArrowRight' && e.shiftKey) next()
+      else if (e.code === 'ArrowLeft' && e.shiftKey) previous()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [togglePlay, next, previous])
+
+  useEffect(() => {
+    if (!('mediaSession' in navigator) || !current) return
+    navigator.mediaSession.metadata = new window.MediaMetadata({
+      title: current.title,
+      artist: current.album?.artist?.name,
+      album: current.album?.title,
+    })
+    navigator.mediaSession.setActionHandler('play', togglePlay)
+    navigator.mediaSession.setActionHandler('pause', togglePlay)
+    navigator.mediaSession.setActionHandler('nexttrack', next)
+    navigator.mediaSession.setActionHandler('previoustrack', previous)
+  }, [current, togglePlay, next, previous])
+
+  const value = useMemo(
+    () => ({
+      queue, current, isPlaying, progress, duration, volume, shuffle, repeat,
+      playQueue, togglePlay, next, previous, seek,
+      setVolume: setVolumeState,
+      toggleShuffle: () => setShuffle((s) => !s),
+      toggleRepeat: () => setRepeat((r) => !r),
+    }),
+    [queue, current, isPlaying, progress, duration, volume, shuffle, repeat, playQueue, togglePlay, next, previous, seek],
+  )
+  return <PlayerContext.Provider value={value}>{children}</PlayerContext.Provider>
+}
+
+export const usePlayer = () => useContext(PlayerContext)

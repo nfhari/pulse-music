@@ -1,0 +1,146 @@
+{
+  "epics": [
+    {
+      "title": "Pulse Music MVP",
+      "description": "Desktop and mobile music app: playback, search, playlists, with CI/CD and free hosting.",
+      "features": [
+        {
+          "title": "Database and data model",
+          "stories": [
+            {
+              "title": "Design PostgreSQL schema for users, artists, albums, songs and playlists",
+              "owner": "db", "points": 3,
+              "acceptance": "Tables, keys, unique constraint on playlist+song, cascade deletes, indexes on search columns.",
+              "tasks": [
+                { "title": "Create ER diagram and review with team", "owner": "db" },
+                { "title": "Add Alembic migrations for the initial schema", "owner": "db" },
+                { "title": "Add trigram (pg_trgm) indexes for song, album and artist search", "owner": "db" }
+              ]
+            },
+            {
+              "title": "Provision free hosted PostgreSQL and seed the catalog",
+              "owner": "db", "points": 2,
+              "acceptance": "Hosted database reachable from the API, seed data loaded, connection string stored as a secret.",
+              "tasks": [
+                { "title": "Create free-tier Postgres instance and set DATABASE_URL secret", "owner": "db" },
+                { "title": "Set up daily backup / export script", "owner": "db" }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Backend API (FastAPI)",
+          "stories": [
+            {
+              "title": "Sign up and sign in with JWT",
+              "owner": "dev1", "points": 3,
+              "acceptance": "Register, login, /me endpoints; passwords hashed; 401 on bad token.",
+              "tasks": [
+                { "title": "Implement auth endpoints and password hashing", "owner": "dev1" },
+                { "title": "Write API tests for auth", "owner": "qa" }
+              ]
+            },
+            {
+              "title": "Catalog API: songs, albums and search",
+              "owner": "dev1", "points": 5,
+              "acceptance": "List songs and albums, album detail with tracks, search across song, album, artist and genre.",
+              "tasks": [
+                { "title": "Implement songs and albums endpoints", "owner": "dev1" },
+                { "title": "Implement search endpoint", "owner": "dev1" },
+                { "title": "Optimise search queries with DB indexes", "owner": "db" }
+              ]
+            },
+            {
+              "title": "Playlists API: save songs for daily use",
+              "owner": "dev2", "points": 5,
+              "acceptance": "Create, rename, delete playlists; add and remove songs; playlists are private to their owner.",
+              "tasks": [
+                { "title": "Implement playlist CRUD endpoints", "owner": "dev2" },
+                { "title": "Implement add/remove song with ordering", "owner": "dev2" },
+                { "title": "Write API tests for playlist privacy", "owner": "qa" }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Web and mobile UI (React)",
+          "stories": [
+            {
+              "title": "Player with play, pause, next and previous",
+              "owner": "ui", "points": 5,
+              "acceptance": "Bottom player bar, seek, volume, shuffle, repeat, keyboard and lock-screen media keys.",
+              "tasks": [
+                { "title": "Build player context and audio queue", "owner": "dev2" },
+                { "title": "Build animated player bar", "owner": "ui" },
+                { "title": "Test playback on Chrome, Safari iOS and Android", "owner": "qa" }
+              ]
+            },
+            {
+              "title": "Home, Album and Search pages",
+              "owner": "ui", "points": 5,
+              "acceptance": "Album grid, album detail, live search with suggestions, page transition animations.",
+              "tasks": [
+                { "title": "Design youthful colour palette and motion guidelines", "owner": "ui" },
+                { "title": "Build Home and Album pages", "owner": "ui" },
+                { "title": "Build Search page with debounced search", "owner": "ui" }
+              ]
+            },
+            {
+              "title": "Library and playlist pages",
+              "owner": "ui", "points": 3,
+              "acceptance": "Sign in, create playlists, add songs from any list, remove songs, play a playlist.",
+              "tasks": [
+                { "title": "Build sign-in / register page", "owner": "ui" },
+                { "title": "Build Library and Playlist pages", "owner": "ui" },
+                { "title": "End-to-end test of the playlist flow", "owner": "qa" }
+              ]
+            },
+            {
+              "title": "Responsive mobile layout and installable app (PWA)",
+              "owner": "ui", "points": 3,
+              "acceptance": "Bottom navigation on phones, floating mini-player, web manifest so it installs to the home screen.",
+              "tasks": [
+                { "title": "Mobile layout and bottom navigation", "owner": "ui" },
+                { "title": "Accessibility and reduced-motion pass", "owner": "qa" }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "DevOps and automation",
+          "stories": [
+            {
+              "title": "GitHub CI and Claude code-review agent",
+              "owner": "dev2", "points": 5,
+              "acceptance": "Tests and build run on every PR; Claude reviews, auto-fixes what it can, then asks the lead before approving.",
+              "tasks": [
+                { "title": "Create CI workflow for backend and frontend", "owner": "dev2" },
+                { "title": "Create GitHub App for the review bot and add secrets", "owner": "dev2" },
+                { "title": "Configure branch protection on main", "owner": "dev2" }
+              ]
+            },
+            {
+              "title": "Deploy to free hosting",
+              "owner": "dev1", "points": 3,
+              "acceptance": "Frontend on Vercel, API on a free tier, preview deployments for PRs.",
+              "tasks": [
+                { "title": "Connect frontend to Vercel", "owner": "ui" },
+                { "title": "Deploy FastAPI service and set environment variables", "owner": "dev1" },
+                { "title": "Smoke test production after deploy", "owner": "qa" }
+              ]
+            },
+            {
+              "title": "Daily bug summary email",
+              "owner": "qa", "points": 2,
+              "acceptance": "Every morning an email lists open bugs by severity, owner and age.",
+              "tasks": [
+                { "title": "Set up SMTP secret and scheduled workflow", "owner": "dev2" },
+                { "title": "Define bug severity and triage rules", "owner": "qa" }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

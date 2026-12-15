@@ -1,0 +1,95 @@
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
+
+
+class ORM(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+
+class ArtistOut(ORM):
+    id: int
+    name: str
+    image_url: str | None = None
+
+
+class AlbumBrief(ORM):
+    id: int
+    title: str
+    cover_url: str | None = None
+    release_year: int | None = None
+    color: str
+    artist: ArtistOut
+
+
+class SongOut(ORM):
+    id: int
+    title: str
+    track_number: int
+    duration_seconds: int
+    audio_url: str
+    genre: str | None = None
+    album: AlbumBrief
+
+
+class AlbumOut(AlbumBrief):
+    songs: list["SongInAlbum"] = []
+
+
+class SongInAlbum(ORM):
+    id: int
+    title: str
+    track_number: int
+    duration_seconds: int
+    audio_url: str
+    genre: str | None = None
+
+
+AlbumOut.model_rebuild()
+
+
+class SearchResults(BaseModel):
+    songs: list[SongOut]
+    albums: list[AlbumBrief]
+    artists: list[ArtistOut]
+
+
+class RegisterIn(BaseModel):
+    email: EmailStr
+    display_name: str = Field(min_length=1, max_length=100)
+    password: str = Field(min_length=8, max_length=128)
+
+
+class LoginIn(BaseModel):
+    email: EmailStr
+    password: str
+
+
+class UserOut(ORM):
+    id: int
+    email: str
+    display_name: str
+
+
+class TokenOut(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    user: UserOut
+
+
+class PlaylistCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+
+
+class PlaylistSummary(ORM):
+    id: int
+    name: str
+    song_count: int = 0
+
+
+class PlaylistOut(ORM):
+    id: int
+    name: str
+    songs: list[SongOut]
+
+
+class AddSongIn(BaseModel):
+    song_id: int

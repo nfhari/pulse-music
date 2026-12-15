@@ -1,0 +1,40 @@
+# The lead gives permission by commenting "/approve" on a PR. The review bot (a GitHub App, so it is
+# not the PR author) then approves, but only if every check on the latest commit is green.
+name: Approve on command
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  pull-requests: read
+  checks: read
+
+jobs:
+  approve:
+    if: >-
+      github.event.issue.pull_request &&
+      startsWith(github.event.comment.body, '/approve') &&
+      github.event.comment.user.login == vars.LEAD_GITHUB_USER
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get review-bot token
+        id: app
+        uses: actions/create-github-app-token@v1
+        with:
+          app-id: ${{ vars.REVIEW_BOT_APP_ID }}
+          private-key: ${{ secrets.REVIEW_BOT_PRIVATE_KEY }}
+      - name: Approve if checks are green
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          PR: ${{ github.event.issue.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          failing=$(gh pr checks "$PR" --repo "$REPO" --json name,bucket \
+                    --jq '[.[] | select(.bucket != "pass" and .bucket != "skipping" and .name != "approve")] | length')
+          if [ "$failing" != "0" ]; then
+            gh pr comment "$PR" --repo "$REPO" --body "⏳ Not approving yet: $failing check(s) are not green on the latest commit."
+            exit 0
+          fi
+          gh pr review "$PR" --repo "$REPO" --approve \
+            --body "Approved by the review bot with permission from @${{ github.event.comment.user.login }}."
