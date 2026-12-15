@@ -20,7 +20,7 @@ cd backend; python -m venv .venv; .\.venv\Scripts\pip install -r requirements.tx
 cd ..\frontend; npm install; npm run dev        # UI on http://localhost:5173
 ```
 
-The catalog is **Telugu film songs from 1985 onwards**: 54 songs from 21 films, from *Swathi Muthyam* (1986) to *RRR* and *Sita Ramam* (2022). The API only returns this slice of the catalog. You can change it with the `CATALOG_LANGUAGE` and `CATALOG_MIN_YEAR` settings. Without Docker, set `DATABASE_URL=sqlite:///./dev.db` for a quick try.
+The catalog is **Telugu film songs from 1985 onwards**. For testing, only one album is loaded by default: *Geethanjali* (1989, 5 songs). Set `SEED_ALBUMS=all` to load all 54 songs from 21 films, from *Swathi Muthyam* (1986) to *RRR* and *Sita Ramam* (2022). The API only returns this slice of the catalog. You can change it with the `CATALOG_LANGUAGE` and `CATALOG_MIN_YEAR` settings. Without Docker, set `DATABASE_URL=sqlite:///./dev.db` for a quick try.
 
 ### Licensed audio
 

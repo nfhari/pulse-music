@@ -1,6 +1,7 @@
 import os
 
 os.environ["DATABASE_URL"] = "sqlite:///./test.db"
+os.environ["SEED_ALBUMS"] = "all"  # tests exercise the full catalog
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
@@ -118,3 +119,12 @@ def test_playlists_are_private(client):
     pl = client.post("/api/playlists", json={"name": "Mine"}, headers=owner).json()
     assert client.get(f"/api/playlists/{pl['id']}", headers=other).status_code == 404
     assert client.delete(f"/api/playlists/{pl['id']}", headers=other).status_code == 404
+
+
+def test_default_seed_is_one_album(monkeypatch):
+    from app import seed as seed_module
+
+    monkeypatch.setattr(seed_module.settings, "seed_albums", "Geethanjali")
+    films = seed_module.wanted_catalog()
+    assert [f[0] for f in films] == ["Geethanjali"]
+    assert len(films[0][5]) == 5

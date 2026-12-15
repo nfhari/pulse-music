@@ -11,6 +11,8 @@ class Settings(BaseSettings):
     # The app only shows this part of the catalog.
     catalog_language: str = "Telugu"
     catalog_min_year: int = 1985
+    # Which films to load into the catalog: comma-separated titles, or "all".
+    seed_albums: str = "Geethanjali"
 
     @property
     def sqlalchemy_url(self) -> str:

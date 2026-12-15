@@ -5,7 +5,7 @@ import { api } from '../api'
 import AlbumGrid from '../components/AlbumGrid'
 import SongList from '../components/SongList'
 
-const SUGGESTIONS = ['Ilaiyaraaja', 'Keeravani', 'Devi Sri Prasad', 'Melody', 'Mass', 'Romantic', '1989', '2022']
+const SUGGESTIONS = ['Ilaiyaraaja', 'Geethanjali', 'Melody', '1989']
 
 export default function Search() {
   const [params, setParams] = useSearchParams()

@@ -4,12 +4,16 @@ Song titles, films (albums), composers and release years are real. The audio is 
 film soundtracks are copyrighted, so every song plays one of SoundHelix's royalty-free demo
 tracks until licensed audio is wired in (see README, "Licensed audio").
 
+By default only one album (Geethanjali) is loaded, for testing. Set SEED_ALBUMS=all to load
+every film below, or a comma-separated list of film titles.
+
 Run with:  python -m app.seed
 """
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from . import models
+from .config import settings
 from .db import Base, SessionLocal, engine
 
 DEMO_AUDIO = "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-{n}.mp3"
@@ -61,19 +65,30 @@ CATALOG = [
 ]
 
 
+def wanted_catalog():
+    """The films to load, from the SEED_ALBUMS setting (default: one album, for testing)."""
+    choice = settings.seed_albums.strip()
+    if choice.lower() == "all":
+        return CATALOG
+    names = {n.strip().lower() for n in choice.split(",") if n.strip()}
+    return [c for c in CATALOG if c[0].lower() in names]
+
+
 def seed(db: Session) -> int:
-    # Reseed when the catalog isn't the Telugu one (e.g. an older demo database).
-    first = db.scalar(select(models.Album).limit(1))
-    if first is not None and db.scalar(select(models.Album).where(models.Album.title == "Geethanjali")):
+    catalog = wanted_catalog()
+    have = set(db.scalars(select(models.Album.title)).all())
+    if have == {c[0] for c in catalog}:
         return 0
-    if first is not None:
+    # Catalog changed (or an older demo database): rebuild it. Playlists that point at
+    # removed songs lose those songs.
+    if have:
         for table in (models.PlaylistSong, models.Song, models.Album, models.Artist):
             db.query(table).delete()
         db.commit()
 
     artists: dict[str, models.Artist] = {}
     n = 0
-    for film, composer, year, color, genre, titles in CATALOG:
+    for film, composer, year, color, genre, titles in catalog:
         artist = artists.setdefault(composer, models.Artist(name=composer))
         album = models.Album(title=film, artist=artist, release_year=year, color=color, language="Telugu")
         db.add(album)
