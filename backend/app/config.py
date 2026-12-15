@@ -12,7 +12,7 @@ class Settings(BaseSettings):
     catalog_language: str = "Telugu"
     catalog_min_year: int = 1990
     # How much of the top-100 list to load: a count ("10"), "all", or film titles.
-    seed_albums: str = "10"
+    seed_albums: str = "all"
     # Free key from themoviedb.org; enables film posters as album thumbnails.
     tmdb_api_key: str = ""
     # Folder of your own audio files (e.g. om-namaha.mp3). A file named after a song plays

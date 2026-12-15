@@ -22,7 +22,7 @@ export default function Home() {
   const [error, setError] = useState('')
 
   useEffect(() => {
-    Promise.all([api('/api/albums'), api('/api/songs')])
+    Promise.all([api('/api/albums'), api('/api/songs?limit=200')])
       .then(([a, s]) => {
         setAlbums(a)
         setSongs(s)
