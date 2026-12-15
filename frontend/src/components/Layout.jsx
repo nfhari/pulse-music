@@ -2,7 +2,8 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { Home, Library, LogIn, LogOut, Search } from 'lucide-react'
 import { NavLink, useLocation, useOutlet } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import PlayerBar from './PlayerBar'
+import { usePlayer } from '../context/PlayerContext'
+import NowPlaying from './NowPlaying'
 
 const links = [
   { to: '/', label: 'Home', icon: Home, end: true },
@@ -14,9 +15,10 @@ export default function Layout() {
   const { user, signOut } = useAuth()
   const location = useLocation()
   const outlet = useOutlet()
+  const { current, expanded } = usePlayer()
 
   return (
-    <div className="app">
+    <div className={`app ${current && expanded ? 'with-player' : ''}`}>
       <aside className="sidebar">
         <div className="logo">pulse</div>
         {links.map(({ to, label, icon: Icon, end }) => (
@@ -51,7 +53,7 @@ export default function Layout() {
         </AnimatePresence>
       </main>
 
-      <PlayerBar />
+      <NowPlaying />
 
       <nav className="bottom-nav">
         {links.map(({ to, label, icon: Icon, end }) => (

@@ -44,7 +44,27 @@ def get_album(album_id: int, db: Session = Depends(get_db)):
     return album
 
 
-@router.get("/search", response_model=schemas.SearchResults)
+@router.get("/artists/{artist_id}", response_model=schemas.ArtistDetail)
+def get_artist(artist_id: int, db: Session = Depends(get_db)):
+    artist = db.scalar(
+        select(models.Artist)
+        .where(models.Artist.id == artist_id)
+        .options(selectinload(models.Artist.albums).selectinload(models.Album.songs))
+    )
+    if artist is None:
+        raise HTTPException(404, "Artist not found")
+    songs = [s for a in artist.albums for s in a.songs]
+    return schemas.ArtistDetail(
+        id=artist.id,
+        name=artist.name,
+        image_url=artist.image_url,
+        albums=sorted(artist.albums, key=lambda a: -(a.release_year or 0)),
+        song_count=len(songs),
+        genres=sorted({s.genre for s in songs if s.genre}),
+    )
+
+
+@router.get("/search",response_model=schemas.SearchResults)
 def search(q: str = Query(..., min_length=1, max_length=100), db: Session = Depends(get_db)):
     pattern = f"%{q.strip()}%"
     songs = (

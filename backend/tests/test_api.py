@@ -39,6 +39,17 @@ def test_catalog_seeded(client):
     assert album["songs"]
 
 
+def test_artist_details(client):
+    song = client.get("/api/songs").json()[0]
+    artist_id = song["album"]["artist"]["id"]
+    artist = client.get(f"/api/artists/{artist_id}").json()
+    assert artist["name"] == song["album"]["artist"]["name"]
+    assert artist["albums"][0]["title"] == song["album"]["title"]
+    assert artist["song_count"] == 4
+    assert artist["genres"] == ["Synthwave"]
+    assert client.get("/api/artists/9999").status_code == 404
+
+
 def test_search_finds_songs_and_albums(client):
     res = client.get("/api/search", params={"q": "citrus"}).json()
     assert any(a["title"] == "Citrus Riot" for a in res["albums"])

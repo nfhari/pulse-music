@@ -17,6 +17,7 @@ export function PlayerProvider({ children }) {
   const [volume, setVolumeState] = useState(0.8)
   const [shuffle, setShuffle] = useState(false)
   const [repeat, setRepeat] = useState(false)
+  const [expanded, setExpanded] = useState(false)
 
   const current = index >= 0 ? queue[index] : null
 
@@ -89,7 +90,10 @@ export function PlayerProvider({ children }) {
     if (!songs?.length) return
     setQueue(songs)
     setIndex(startIndex)
+    setExpanded(true)
   }, [])
+
+  const playAt = useCallback((i) => setIndex(i), [])
 
   const togglePlay = useCallback(() => {
     const audio = audioRef.current
@@ -132,13 +136,13 @@ export function PlayerProvider({ children }) {
 
   const value = useMemo(
     () => ({
-      queue, current, isPlaying, progress, duration, volume, shuffle, repeat,
+      queue, index, current, isPlaying, expanded, setExpanded, playAt, progress, duration, volume, shuffle, repeat,
       playQueue, togglePlay, next, previous, seek,
       setVolume: setVolumeState,
       toggleShuffle: () => setShuffle((s) => !s),
       toggleRepeat: () => setRepeat((r) => !r),
     }),
-    [queue, current, isPlaying, progress, duration, volume, shuffle, repeat, playQueue, togglePlay, next, previous, seek],
+    [queue, index, current, isPlaying, expanded, playAt, progress, duration, volume, shuffle, repeat, playQueue, togglePlay, next, previous, seek],
   )
   return <PlayerContext.Provider value={value}>{children}</PlayerContext.Provider>
 }

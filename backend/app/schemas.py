@@ -46,6 +46,20 @@ class SongInAlbum(ORM):
 AlbumOut.model_rebuild()
 
 
+class AlbumOfArtist(ORM):
+    id: int
+    title: str
+    cover_url: str | None = None
+    release_year: int | None = None
+    color: str
+
+
+class ArtistDetail(ArtistOut):
+    albums: list[AlbumOfArtist]
+    song_count: int
+    genres: list[str]
+
+
 class SearchResults(BaseModel):
     songs: list[SongOut]
     albums: list[AlbumBrief]
