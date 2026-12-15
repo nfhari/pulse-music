@@ -8,6 +8,9 @@ class Settings(BaseSettings):
     jwt_secret: str = "dev-only-secret-change-me-in-production-0123456789"
     jwt_expire_minutes: int = 60 * 24 * 7
     cors_origins: str = "http://localhost:5173"
+    # The app only shows this part of the catalog.
+    catalog_language: str = "Telugu"
+    catalog_min_year: int = 1985
 
     @property
     def sqlalchemy_url(self) -> str:

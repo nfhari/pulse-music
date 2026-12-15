@@ -46,7 +46,7 @@ export default function SongList({ songs, onRemove, showAlbum = true }) {
                 {showAlbum && song.album ? ` · ${song.album.title}` : ''}
               </div>
             </div>
-            <span className="time">{formatTime(song.duration_seconds)}</span>
+            <span className="time">{song.duration_seconds ? formatTime(song.duration_seconds) : song.album?.release_year ?? ''}</span>
             {onRemove ? (
               <button className="icon-btn" onClick={() => onRemove(song)} aria-label={`Remove ${song.title}`}>
                 <X size={18} />

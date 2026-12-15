@@ -30,32 +30,61 @@ def test_health(client):
     assert client.get("/api/health").json() == {"status": "ok"}
 
 
-def test_catalog_seeded(client):
+def test_catalog_is_telugu_from_1985(client):
     songs = client.get("/api/songs").json()
-    assert len(songs) == 16
+    assert len(songs) == 54
+    assert all(s["album"]["language"] == "Telugu" for s in songs)
+    assert min(s["album"]["release_year"] for s in songs) >= 1985
     albums = client.get("/api/albums").json()
-    assert len(albums) == 4
+    assert len(albums) == 21
+    assert albums[0]["release_year"] == 2022  # newest first
     album = client.get(f"/api/albums/{albums[0]['id']}").json()
     assert album["songs"]
 
 
+def test_older_or_other_language_albums_are_hidden(client):
+    from app import models
+    from app.db import SessionLocal
+
+    with SessionLocal() as db:
+        artist = models.Artist(name="Old Composer")
+        old = models.Album(title="Old Film", artist=artist, release_year=1980, language="Telugu")
+        hindi = models.Album(title="Hindi Film", artist=artist, release_year=2010, language="Hindi")
+        db.add_all([old, hindi])
+        db.flush()
+        db.add_all([
+            models.Song(title="Old Song", album=old, audio_url="x"),
+            models.Song(title="Hindi Song", album=hindi, audio_url="x"),
+        ])
+        db.commit()
+        old_id, artist_id = old.id, artist.id
+    titles = {s["title"] for s in client.get("/api/songs").json()}
+    assert "Old Song" not in titles and "Hindi Song" not in titles
+    assert client.get(f"/api/albums/{old_id}").status_code == 404
+    assert client.get(f"/api/artists/{artist_id}").status_code == 404
+    assert client.get("/api/search", params={"q": "Old"}).json()["songs"] == []
+
+
 def test_artist_details(client):
-    song = client.get("/api/songs").json()[0]
-    artist_id = song["album"]["artist"]["id"]
-    artist = client.get(f"/api/artists/{artist_id}").json()
-    assert artist["name"] == song["album"]["artist"]["name"]
-    assert artist["albums"][0]["title"] == song["album"]["title"]
-    assert artist["song_count"] == 4
-    assert artist["genres"] == ["Synthwave"]
+    albums = client.get("/api/albums").json()
+    keeravani = next(a["artist"] for a in albums if a["artist"]["name"] == "M. M. Keeravani")
+    artist = client.get(f"/api/artists/{keeravani['id']}").json()
+    assert [a["title"] for a in artist["albums"]][0] == "RRR"
+    assert len(artist["albums"]) == 5
+    assert "Epic" in artist["genres"]
     assert client.get("/api/artists/9999").status_code == 404
 
 
-def test_search_finds_songs_and_albums(client):
-    res = client.get("/api/search", params={"q": "citrus"}).json()
-    assert any(a["title"] == "Citrus Riot" for a in res["albums"])
+def test_search_finds_songs_albums_and_years(client):
+    res = client.get("/api/search", params={"q": "geethanjali"}).json()
+    assert res["albums"][0]["title"] == "Geethanjali"
     assert len(res["songs"]) == 5
-    res = client.get("/api/search", params={"q": "lemonade"}).json()
-    assert res["songs"][0]["title"] == "Lemonade Rebel"
+    res = client.get("/api/search", params={"q": "naatu"}).json()
+    assert res["songs"][0]["title"] == "Naatu Naatu"
+    res = client.get("/api/search", params={"q": "rahman"}).json()
+    assert {a["title"] for a in res["albums"]} == {"Roja", "Ye Maaya Chesave"}
+    res = client.get("/api/search", params={"q": "1989"}).json()
+    assert {a["title"] for a in res["albums"]} == {"Geethanjali", "Siva"}
 
 
 def test_login(client):

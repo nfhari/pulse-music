@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
   ChevronDown, ChevronUp, Disc3, Pause, Play, Repeat, Shuffle, SkipBack, SkipForward, Volume2, VolumeX,
@@ -7,21 +7,14 @@ import { useNavigate } from 'react-router-dom'
 import { api, formatTime } from '../api'
 import { usePlayer } from '../context/PlayerContext'
 import { Equalizer } from './SongList'
+import Visualizer from './Visualizer'
 
-// Big album artwork: the album name is the image, on a gradient in the album's colour.
+// Round album artwork (the album name is the image) with a music-reactive ring around it.
 function AlbumArt({ album, playing }) {
   const color = album?.color ?? '#ff3cac'
   return (
     <div className="np-art-wrap">
-      <motion.div
-        className="np-vinyl"
-        animate={{ x: playing ? '28%' : '0%', rotate: playing ? 360 : 0 }}
-        transition={{
-          x: { type: 'spring', stiffness: 120, damping: 18 },
-          rotate: playing ? { repeat: Infinity, duration: 4, ease: 'linear' } : { duration: 0.4 },
-        }}
-        style={{ '--c': color }}
-      />
+      <Visualizer mode="ring" color={color} className="np-ring" />
       <motion.div
         key={album?.id}
         className="np-art"
@@ -140,6 +133,11 @@ export default function NowPlaying() {
   const navigate = useNavigate()
   const [tab, setTab] = useState('artist')
   const { current, expanded } = p
+  const cardRef = useRef(null)
+  // Pulse the card with the bass: the visualizer reports the level every frame.
+  const onBass = useCallback((level) => {
+    cardRef.current?.style.setProperty('--bass', level.toFixed(3))
+  }, [])
 
   useEffect(() => {
     if (!expanded) return
@@ -158,6 +156,7 @@ export default function NowPlaying() {
 
   return (
     <motion.aside
+      ref={cardRef}
       layout
       className={`fp ${expanded ? 'open' : 'mini'}`}
       aria-label="Now playing"
@@ -203,9 +202,12 @@ export default function NowPlaying() {
                 <div className="chips fp-chips">
                   {current.genre && <span className="chip">{current.genre}</span>}
                   <span className="chip">Track {current.track_number}</span>
+                  <span className="chip demo" title="Film soundtracks are copyrighted, so a royalty-free demo track plays in their place.">Demo audio</span>
                 </div>
               </motion.div>
             </AnimatePresence>
+
+            <Visualizer mode="wave" color={album?.color} className="fp-wave" onBass={onBass} />
 
             <div className="seek">
               <span>{formatTime(p.progress)}</span>
@@ -260,7 +262,7 @@ export default function NowPlaying() {
                         <span className="title" style={{ display: 'block' }}>{s.title}</span>
                         <span className="meta">{s.album?.artist?.name}</span>
                       </span>
-                      <span className="time">{formatTime(s.duration_seconds)}</span>
+                      <span className="time">{s.duration_seconds ? formatTime(s.duration_seconds) : ''}</span>
                     </button>
                   ))}
                 </div>
@@ -284,8 +286,9 @@ export default function NowPlaying() {
               </span>
               <span style={{ minWidth: 0 }}>
                 <span className="t">{current.title}</span>
-                <span className="a">{album?.artist?.name}</span>
+                <span className="a">{album?.artist?.name} · {album?.title}</span>
               </span>
+              <Visualizer mode="mini" color={album?.color} className="fp-mini-viz" onBass={onBass} />
             </button>
             <Controls p={p} />
             <button className="icon-btn" onClick={() => p.setExpanded(true)} aria-label="Expand player">

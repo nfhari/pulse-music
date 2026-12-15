@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { streamUrl } from '../api'
 
 const PlayerContext = createContext(null)
 
@@ -7,7 +8,29 @@ export function PlayerProvider({ children }) {
   if (audioRef.current === null && typeof Audio !== 'undefined') {
     audioRef.current = new Audio()
     audioRef.current.preload = 'metadata'
+    audioRef.current.crossOrigin = 'anonymous'
   }
+
+  // Web Audio graph for the visualizer: <audio> -> analyser -> speakers. Built on first play,
+  // because browsers only allow audio contexts after the user has interacted with the page.
+  const graphRef = useRef(null)
+  const srcKeyRef = useRef(null)
+  const ensureGraph = useCallback(() => {
+    const Ctx = typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext)
+    if (!Ctx || !audioRef.current) return null
+    if (!graphRef.current) {
+      const ctx = new Ctx()
+      const analyser = ctx.createAnalyser()
+      analyser.fftSize = 256
+      analyser.smoothingTimeConstant = 0.82
+      ctx.createMediaElementSource(audioRef.current).connect(analyser)
+      analyser.connect(ctx.destination)
+      graphRef.current = { ctx, analyser }
+    }
+    if (graphRef.current.ctx.state === 'suspended') graphRef.current.ctx.resume()
+    return graphRef.current
+  }, [])
+  const getAnalyser = useCallback(() => graphRef.current?.analyser ?? null, [])
 
   const [queue, setQueue] = useState([])
   const [index, setIndex] = useState(-1)
@@ -25,13 +48,16 @@ export function PlayerProvider({ children }) {
   useEffect(() => {
     const audio = audioRef.current
     if (!audio || !current) return
-    if (audio.src !== current.audio_url) {
-      audio.src = current.audio_url
+    const key = `${current.id}`
+    if (srcKeyRef.current !== key) {
+      srcKeyRef.current = key
+      audio.src = streamUrl(current)
       setProgress(0)
       setDuration(current.duration_seconds ?? 0)
     }
+    ensureGraph()
     audio.play().then(() => setIsPlaying(true)).catch(() => setIsPlaying(false))
-  }, [current])
+  }, [current, ensureGraph])
 
   useEffect(() => {
     if (audioRef.current) audioRef.current.volume = volume
@@ -98,9 +124,12 @@ export function PlayerProvider({ children }) {
   const togglePlay = useCallback(() => {
     const audio = audioRef.current
     if (!audio || !current) return
-    if (audio.paused) audio.play().catch(() => {})
+    if (audio.paused) {
+      ensureGraph()
+      audio.play().catch(() => {})
+    }
     else audio.pause()
-  }, [current])
+  }, [current, ensureGraph])
 
   const seek = useCallback((seconds) => {
     if (audioRef.current) audioRef.current.currentTime = seconds
@@ -136,13 +165,13 @@ export function PlayerProvider({ children }) {
 
   const value = useMemo(
     () => ({
-      queue, index, current, isPlaying, expanded, setExpanded, playAt, progress, duration, volume, shuffle, repeat,
+      queue, index, current, isPlaying, expanded, setExpanded, playAt, getAnalyser, progress, duration, volume, shuffle, repeat,
       playQueue, togglePlay, next, previous, seek,
       setVolume: setVolumeState,
       toggleShuffle: () => setShuffle((s) => !s),
       toggleRepeat: () => setRepeat((r) => !r),
     }),
-    [queue, index, current, isPlaying, expanded, playAt, progress, duration, volume, shuffle, repeat, playQueue, togglePlay, next, previous, seek],
+    [queue, index, current, isPlaying, expanded, playAt, getAnalyser, progress, duration, volume, shuffle, repeat, playQueue, togglePlay, next, previous, seek],
   )
   return <PlayerContext.Provider value={value}>{children}</PlayerContext.Provider>
 }

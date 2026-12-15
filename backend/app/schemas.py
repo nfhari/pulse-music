@@ -17,6 +17,7 @@ class AlbumBrief(ORM):
     cover_url: str | None = None
     release_year: int | None = None
     color: str
+    language: str = "Telugu"
     artist: ArtistOut
 
 

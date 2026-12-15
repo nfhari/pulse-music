@@ -5,7 +5,7 @@ import { api } from '../api'
 import AlbumGrid from '../components/AlbumGrid'
 import SongList from '../components/SongList'
 
-const SUGGESTIONS = ['Synthwave', 'Lo-fi', 'House', 'Pop Rock', 'Summer', 'Neon']
+const SUGGESTIONS = ['Ilaiyaraaja', 'Keeravani', 'Devi Sri Prasad', 'Melody', 'Mass', 'Romantic', '1989', '2022']
 
 export default function Search() {
   const [params, setParams] = useSearchParams()
@@ -40,7 +40,7 @@ export default function Search() {
         <SearchIcon size={20} />
         <input
           autoFocus
-          placeholder="Songs, albums or artists"
+          placeholder="Songs, films, composers or a year"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           aria-label="Search songs, albums or artists"

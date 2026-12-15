@@ -20,7 +20,15 @@ cd backend; python -m venv .venv; .\.venv\Scripts\pip install -r requirements.tx
 cd ..\frontend; npm install; npm run dev        # UI on http://localhost:5173
 ```
 
-The demo catalog uses SoundHelix's royalty-free example tracks so playback works right away. Without Docker, set `DATABASE_URL=sqlite:///./dev.db` for a quick try.
+The catalog is **Telugu film songs from 1985 onwards**: 54 songs from 21 films, from *Swathi Muthyam* (1986) to *RRR* and *Sita Ramam* (2022). The API only returns this slice of the catalog. You can change it with the `CATALOG_LANGUAGE` and `CATALOG_MIN_YEAR` settings. Without Docker, set `DATABASE_URL=sqlite:///./dev.db` for a quick try.
+
+### Licensed audio
+
+Song titles, films, composers and years are real. **The audio is not.** Film soundtracks are copyrighted, so every song plays a royalty-free SoundHelix demo track, and the player labels it "Demo audio". To play the real songs, the app needs a licensed source. Options include a label or aggregator licence, or 30-second previews from a music API whose terms allow it. Put that source's URL in `songs.audio_url`. Nothing else changes.
+
+### Music-reactive player
+
+Audio is streamed through the API (`/api/songs/{id}/stream`, with Range support for seeking), so the browser can analyse it with the Web Audio API. The player card draws a glowing ring of bars around the album disc and a mirrored wave above the seek bar. The card's glow pulses with the bass. Users who turn on "reduce motion" get a still version.
 
 Tests: `cd backend; pytest -q` and `cd frontend; npm run lint; npm test; npm run build`.
 
@@ -29,7 +37,7 @@ Shortcuts: Space plays or pauses, Shift+→ skips to the next song, Shift+← go
 ## Pages
 
 * **Home**: albums, all songs, "Shuffle everything"
-* **Search**: live search across songs, albums, artists and genres
+* **Search**: live search across songs, films, composers, genres and release year
 * **Album**: track list with a Play button
 * **Library**: your playlists, where you create new ones
 * **Playlist**: play it, remove songs, delete the playlist

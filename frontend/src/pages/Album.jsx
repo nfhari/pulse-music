@@ -21,7 +21,10 @@ export default function Album() {
   if (!album) return <div className="empty">Loading…</div>
 
   // Album songs come without the nested album, so attach it for the player.
-  const brief = { id: album.id, title: album.title, color: album.color, cover_url: album.cover_url, artist: album.artist }
+  const brief = {
+    id: album.id, title: album.title, color: album.color, cover_url: album.cover_url,
+    release_year: album.release_year, language: album.language, artist: album.artist,
+  }
   const songs = album.songs.map((s) => ({ ...s, album: brief }))
 
   return (
@@ -31,7 +34,7 @@ export default function Album() {
           <Cover album={album} className="cover-big" />
         </motion.div>
         <div>
-          <div className="kicker">Album · {album.release_year}</div>
+          <div className="kicker">{album.language} film · {album.release_year} · music by {album.artist.name}</div>
           <h1 className="page-title">{album.title}</h1>
           <p className="subtitle">{album.artist.name} · {songs.length} songs</p>
           <motion.button className="btn" whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }} onClick={() => playQueue(songs)}>

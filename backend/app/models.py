@@ -37,6 +37,7 @@ class Album(Base):
     cover_url: Mapped[str | None] = mapped_column(String(500))
     release_year: Mapped[int | None] = mapped_column(Integer)
     color: Mapped[str] = mapped_column(String(20), default="#ff3cac")
+    language: Mapped[str] = mapped_column(String(40), default="Telugu", index=True)
 
     artist: Mapped[Artist] = relationship(back_populates="albums", lazy="joined")
     songs: Mapped[list["Song"]] = relationship(back_populates="album", order_by="Song.track_number")
