@@ -3,6 +3,7 @@ import { motion } from 'framer-motion'
 import { Play } from 'lucide-react'
 import { api } from '../api'
 import AlbumGrid from '../components/AlbumGrid'
+import { chartCards, useChart } from './Charts'
 import SongList from '../components/SongList'
 import { useAuth } from '../context/AuthContext'
 import { usePlayer } from '../context/PlayerContext'
@@ -20,6 +21,9 @@ export default function Home() {
   const [albums, setAlbums] = useState([])
   const [songs, setSongs] = useState([])
   const [error, setError] = useState('')
+  const top = useChart('top', 25)
+  const rated = useChart('rated', 20)
+  const recent = useChart('recent', 25)
 
   useEffect(() => {
     Promise.all([api('/api/albums'), api('/api/songs?limit=200')])
@@ -51,7 +55,7 @@ export default function Home() {
       </motion.button>
 
       <h2 className="section-title">Albums</h2>
-      <AlbumGrid albums={albums} />
+      <AlbumGrid albums={albums} lists={chartCards({ top, rated, recent })} />
 
       <h2 className="section-title">All songs</h2>
       <SongList songs={songs} />

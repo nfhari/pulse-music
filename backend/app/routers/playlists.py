@@ -29,7 +29,16 @@ def my_playlists(user: models.User = Depends(current_user), db: Session = Depend
         .group_by(models.Playlist.id)
         .order_by(models.Playlist.created_at.desc(), models.Playlist.id.desc())
     ).all()
-    return [schemas.PlaylistSummary(id=p.id, name=p.name, song_count=n) for p, n in rows]
+    return [schemas.PlaylistSummary(id=p.id, name=p.name, song_count=n, covers=_covers(p)) for p, n in rows]
+
+
+def _covers(playlist: models.Playlist, size: int = 4) -> list[models.Album]:
+    seen: dict[int, models.Album] = {}
+    for item in playlist.items:
+        seen.setdefault(item.song.album.id, item.song.album)
+        if len(seen) == size:
+            break
+    return list(seen.values())
 
 
 @router.post("", response_model=schemas.PlaylistOut, status_code=status.HTTP_201_CREATED)

@@ -7,6 +7,7 @@ import { useNavigate } from 'react-router-dom'
 import { api, formatTime } from '../api'
 import { usePlayer } from '../context/PlayerContext'
 import { Equalizer } from './SongList'
+import RateSong from './Stars'
 import Visualizer from './Visualizer'
 import { artStyle, initials } from './Cover'
 
@@ -205,6 +206,7 @@ export default function NowPlaying() {
                   <span className="chip">Track {current.track_number}</span>
                   {!current.has_own_audio && <span className="chip demo" title="Film soundtracks are copyrighted, so a royalty-free demo track plays in their place. Put your own copy in backend/media to hear the real song.">Demo audio</span>}
                 </div>
+                <RateSong songId={current.id} />
               </motion.div>
             </AnimatePresence>
 

@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 
@@ -100,6 +102,8 @@ class PlaylistSummary(ORM):
     id: int
     name: str
     song_count: int = 0
+    # Up to 4 different albums from the list, for an album-style collage cover.
+    covers: list[AlbumBrief] = []
 
 
 class PlaylistOut(ORM):
@@ -110,3 +114,32 @@ class PlaylistOut(ORM):
 
 class AddSongIn(BaseModel):
     song_id: int
+
+
+class ChartEntry(BaseModel):
+    rank: int
+    plays: int
+    song: SongOut
+
+
+class RecentEntry(BaseModel):
+    added_at: datetime | None
+    song: SongOut
+
+
+class RatingIn(BaseModel):
+    stars: int = Field(ge=1, le=5)
+
+
+class RatingSummary(BaseModel):
+    song_id: int
+    average: float | None
+    count: int
+    mine: int | None
+
+
+class RatedEntry(BaseModel):
+    rank: int
+    average: float
+    count: int
+    song: SongOut

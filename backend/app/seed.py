@@ -50,6 +50,8 @@ def seed(db: Session) -> int:
         if key not in wanted:
             for song in list(album.songs):
                 db.query(models.PlaylistSong).filter_by(song_id=song.id).delete()
+                db.query(models.PlayEvent).filter_by(song_id=song.id).delete()
+                db.query(models.Rating).filter_by(song_id=song.id).delete()
                 db.delete(song)
             db.delete(album)
     db.flush()

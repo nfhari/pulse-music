@@ -16,7 +16,9 @@ export function Equalizer() {
   )
 }
 
-export default function SongList({ songs, onRemove, showAlbum = true }) {
+// numbered: show a rank (1, 2, 3...) before each song. aside(song, i): text for the right-hand
+// column instead of the length / year (e.g. "12 plays").
+export default function SongList({ songs, onRemove, showAlbum = true, numbered = false, aside }) {
   const { current, isPlaying, playQueue } = usePlayer()
   const [adding, setAdding] = useState(null)
 
@@ -29,7 +31,7 @@ export default function SongList({ songs, onRemove, showAlbum = true }) {
         return (
           <motion.div
             key={song.id}
-            className={`song-row ${active ? 'playing' : ''}`}
+            className={`song-row ${active ? 'playing' : ''} ${numbered ? 'numbered' : ''}`}
             initial={{ opacity: 0, x: -16 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ delay: Math.min(i * 0.03, 0.4) }}
@@ -38,6 +40,7 @@ export default function SongList({ songs, onRemove, showAlbum = true }) {
             <button className="icon-btn" onClick={() => playQueue(songs, i)} aria-label={`Play ${song.title}`}>
               {active && isPlaying ? <Equalizer /> : <Play size={16} />}
             </button>
+            {numbered && <span className={`rank ${i < 3 ? 'top' : ''}`}>{i + 1}</span>}
             <Cover album={song.album} className="thumb" />
             <div style={{ minWidth: 0 }}>
               <div className="title" style={{ color: active ? 'var(--pink)' : undefined }}>
@@ -48,7 +51,9 @@ export default function SongList({ songs, onRemove, showAlbum = true }) {
                 {showAlbum && song.album ? ` · ${song.album.title}` : ''}
               </div>
             </div>
-            <span className="time">{song.duration_seconds ? formatTime(song.duration_seconds) : song.album?.release_year ?? ''}</span>
+            <span className="time">
+              {aside ? aside(song, i) : song.duration_seconds ? formatTime(song.duration_seconds) : song.album?.release_year ?? ''}
+            </span>
             {onRemove ? (
               <button className="icon-btn" onClick={() => onRemove(song)} aria-label={`Remove ${song.title}`}>
                 <X size={18} />

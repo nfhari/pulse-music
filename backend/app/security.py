@@ -52,3 +52,13 @@ def current_user(
     if user is None:
         raise unauthorized
     return user
+
+
+def optional_user_id(creds: HTTPAuthorizationCredentials | None = Depends(_bearer)) -> int | None:
+    """The signed-in user's id if a valid token was sent, else None (anonymous listening)."""
+    if creds is None:
+        return None
+    try:
+        return int(jwt.decode(creds.credentials, settings.jwt_secret, algorithms=["HS256"])["sub"])
+    except (jwt.PyJWTError, KeyError, ValueError):
+        return None

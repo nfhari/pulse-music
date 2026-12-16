@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { Home, Library, LogIn, LogOut, Search } from 'lucide-react'
+import { Flame, Home, Library, LogIn, LogOut, Search, Sparkles, Star } from 'lucide-react'
 import { NavLink, useLocation, useOutlet } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { usePlayer } from '../context/PlayerContext'
@@ -8,6 +8,9 @@ import NowPlaying from './NowPlaying'
 const links = [
   { to: '/', label: 'Home', icon: Home, end: true },
   { to: '/search', label: 'Search', icon: Search },
+  { to: '/top', label: 'Top 25', icon: Flame },
+  { to: '/top-rated', label: 'Top rated', icon: Star },
+  { to: '/recent', label: 'New', icon: Sparkles },
   { to: '/library', label: 'Your Library', icon: Library },
 ]
 

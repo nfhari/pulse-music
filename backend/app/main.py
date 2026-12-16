@@ -4,8 +4,8 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from .config import settings
-from .db import Base, SessionLocal, engine
-from .routers import auth, catalog, playlists
+from .db import Base, SessionLocal, add_missing_columns, engine
+from .routers import auth, catalog, charts, playlists
 from .posters import fill_posters_in_background
 from .seed import seed
 
@@ -14,6 +14,7 @@ from .seed import seed
 async def lifespan(_: FastAPI):
     # Tables are created on startup; switch to Alembic migrations once the schema settles.
     Base.metadata.create_all(engine)
+    add_missing_columns()
     with SessionLocal() as db:
         seed(db)
     fill_posters_in_background()
@@ -34,6 +35,7 @@ app.add_middleware(
 app.include_router(auth.router)
 app.include_router(catalog.router)
 app.include_router(playlists.router)
+app.include_router(charts.router)
 
 
 @app.get("/api/health", tags=["meta"])

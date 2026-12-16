@@ -34,3 +34,14 @@ export function formatTime(seconds) {
   const s = Math.floor(seconds % 60)
   return `${m}:${s.toString().padStart(2, '0')}`
 }
+
+// Count a listen (the player calls this after 30 seconds of playback, or at the end).
+export function recordPlay(songId) {
+  let token = null
+  try {
+    token = JSON.parse(localStorage.getItem('pulse.auth'))?.token ?? null
+  } catch {
+    /* anonymous */
+  }
+  return api(`/api/songs/${songId}/play`, { method: 'POST', token }).catch(() => {})
+}

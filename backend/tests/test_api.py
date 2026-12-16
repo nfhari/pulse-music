@@ -205,3 +205,74 @@ def test_own_audio_file_replaces_demo(client, tmp_path, monkeypatch):
     r = client.get(f"/api/songs/{song['id']}/stream", headers={"Range": "bytes=0-99"})
     assert r.status_code == 206 and len(r.content) == 100
     assert r.headers["content-type"] == "audio/mpeg"
+
+
+def test_top_25_this_week(client):
+    from datetime import datetime, timedelta, timezone
+
+    from app import models
+    from app.db import SessionLocal
+
+    songs = client.get("/api/songs", params={"limit": 200}).json()
+    a, b, c = songs[0]["id"], songs[1]["id"], songs[2]["id"]
+    for _ in range(3):
+        assert client.post(f"/api/songs/{b}/play").status_code == 204
+    client.post(f"/api/songs/{a}/play")
+    # an old play outside the 7-day window doesn't count
+    with SessionLocal() as db:
+        for _ in range(5):
+            db.add(models.PlayEvent(song_id=c, played_at=datetime.now(timezone.utc) - timedelta(days=8)))
+        db.commit()
+    top = client.get("/api/charts/top").json()
+    assert [(e["rank"], e["song"]["id"], e["plays"]) for e in top[:2]] == [(1, b, 3), (2, a, 1)]
+    assert c not in [e["song"]["id"] for e in top]
+    assert client.post("/api/songs/99999/play").status_code == 404
+
+
+def test_recently_added_25(client):
+    recent = client.get("/api/charts/recent").json()
+    assert len(recent) == 25
+    # same add time for the seeded catalog, so newest ids come first
+    ids = [e["song"]["id"] for e in recent]
+    assert ids == sorted(ids, reverse=True)
+
+
+def test_rate_songs_and_top_rated_20(client):
+    a, b, c = (x["id"] for x in client.get("/api/songs?limit=3").json())
+    alice, bob = _auth(client, "rate-a@example.com"), _auth(client, "rate-b@example.com")
+
+    assert client.put(f"/api/songs/{a}/rating", json={"stars": 4}).status_code == 401  # must sign in
+    assert client.put(f"/api/songs/{a}/rating", json={"stars": 6}, headers=alice).status_code == 422
+    assert client.put(f"/api/songs/999999/rating", json={"stars": 3}, headers=alice).status_code == 404
+
+    client.put(f"/api/songs/{a}/rating", json={"stars": 5}, headers=alice)
+    client.put(f"/api/songs/{a}/rating", json={"stars": 4}, headers=bob)
+    client.put(f"/api/songs/{b}/rating", json={"stars": 5}, headers=alice)
+    client.put(f"/api/songs/{c}/rating", json={"stars": 1}, headers=alice)
+    r = client.put(f"/api/songs/{c}/rating", json={"stars": 3}, headers=alice)  # re-rating replaces
+    assert r.json() == {"song_id": c, "average": 3.0, "count": 1, "mine": 3}
+
+    summary = client.get(f"/api/songs/{a}/rating", headers=bob).json()
+    assert summary == {"song_id": a, "average": 4.5, "count": 2, "mine": 4}
+    assert client.get(f"/api/songs/{a}/rating").json()["mine"] is None
+
+    top = client.get("/api/charts/top-rated").json()
+    assert [(e["rank"], e["song"]["id"], e["average"], e["count"]) for e in top[:3]] == [
+        (1, b, 5.0, 1), (2, a, 4.5, 2), (3, c, 3.0, 1)
+    ]
+    assert len(top) <= 20
+
+    assert client.delete(f"/api/songs/{b}/rating", headers=alice).status_code == 204
+    assert b not in [e["song"]["id"] for e in client.get("/api/charts/top-rated").json()]
+
+
+def test_playlist_cards_have_album_covers(client):
+    h = _auth(client, "covers@example.com")
+    pl = client.post("/api/playlists", json={"name": "Road trip"}, headers=h).json()
+    albums = client.get("/api/albums").json()[:5]
+    for al in albums:
+        song = client.get(f"/api/albums/{al['id']}").json()["songs"][0]
+        client.post(f"/api/playlists/{pl['id']}/songs", json={"song_id": song["id"]}, headers=h)
+    card = next(p for p in client.get("/api/playlists", headers=h).json() if p["id"] == pl["id"])
+    assert card["song_count"] == 5
+    assert [c["id"] for c in card["covers"]] == [al["id"] for al in albums[:4]]

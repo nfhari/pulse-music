@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, Integer, String, UniqueConstraint, func
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Integer, String, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .db import Base
@@ -53,6 +53,7 @@ class Song(Base):
     duration_seconds: Mapped[int] = mapped_column(Integer, default=0)
     audio_url: Mapped[str] = mapped_column(String(500))
     genre: Mapped[str | None] = mapped_column(String(50))
+    added_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), index=True)
 
     album: Mapped[Album] = relationship(back_populates="songs", lazy="joined")
 
@@ -89,3 +90,32 @@ class PlaylistSong(Base):
 
     playlist: Mapped[Playlist] = relationship(back_populates="items")
     song: Mapped[Song] = relationship(lazy="joined")
+
+
+class PlayEvent(Base):
+    """One listen: recorded once a song has played for 30 seconds (or to its end)."""
+
+    __tablename__ = "play_events"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    song_id: Mapped[int] = mapped_column(ForeignKey("songs.id", ondelete="CASCADE"), index=True)
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    played_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), index=True)
+
+
+class Rating(Base):
+    """A listener's 1-5 star rating of a song. One rating per listener per song; rating again replaces it."""
+
+    __tablename__ = "ratings"
+    __table_args__ = (
+        UniqueConstraint("user_id", "song_id", name="uq_rating_user_song"),
+        CheckConstraint("stars BETWEEN 1 AND 5", name="ck_rating_stars"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    song_id: Mapped[int] = mapped_column(ForeignKey("songs.id", ondelete="CASCADE"), index=True)
+    stars: Mapped[int] = mapped_column(Integer)
+    rated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )

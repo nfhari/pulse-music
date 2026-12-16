@@ -19,3 +19,19 @@ def get_db():
         yield db
     finally:
         db.close()
+
+
+def add_missing_columns() -> None:
+    """create_all() makes new tables but never alters old ones. Add columns introduced later.
+
+    (Switch to Alembic once the schema settles; this keeps existing local databases working.)
+    """
+    from sqlalchemy import inspect, text
+
+    insp = inspect(engine)
+    if "songs" in insp.get_table_names():
+        cols = {c["name"] for c in insp.get_columns("songs")}
+        if "added_at" not in cols:
+            with engine.begin() as conn:
+                conn.execute(text("ALTER TABLE songs ADD COLUMN added_at TIMESTAMP"))
+                conn.execute(text("UPDATE songs SET added_at = CURRENT_TIMESTAMP"))

@@ -1,47 +1,47 @@
 import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
-import { ListMusic, Plus } from 'lucide-react'
-import { Link, Navigate } from 'react-router-dom'
+import { Plus } from 'lucide-react'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { api } from '../api'
+import PlaylistCover from '../components/PlaylistCover'
 import { useAuth } from '../context/AuthContext'
-
-const COLORS = ['#ff3cac', '#784ba0', '#2b86c5', '#ffb800', '#00d4a6', '#ff6b3d']
 
 export default function Library() {
   const { token } = useAuth()
-  const [playlists, setPlaylists] = useState([])
+  const navigate = useNavigate()
+  const [playlists, setPlaylists] = useState(null)
   const [name, setName] = useState('')
 
   useEffect(() => {
-    if (token) api('/api/playlists', { token }).then(setPlaylists).catch(() => {})
+    if (token) api('/api/playlists', { token }).then(setPlaylists).catch(() => setPlaylists([]))
   }, [token])
 
   if (!token) return <Navigate to="/login" replace state={{ from: '/library' }} />
 
+  // Create the list, then open it straight away so songs can be added.
   const create = async (e) => {
     e.preventDefault()
     if (!name.trim()) return
     const pl = await api('/api/playlists', { method: 'POST', body: { name }, token })
-    setPlaylists((ps) => [{ id: pl.id, name: pl.name, song_count: 0 }, ...ps])
-    setName('')
+    navigate(`/playlist/${pl.id}`, { state: { justCreated: true } })
   }
 
   return (
     <>
       <h1 className="page-title">Your <span className="gradient-text">Library</span></h1>
-      <p className="subtitle">Your saved playlists for every mood of the day.</p>
+      <p className="subtitle">Make your own albums: name a list, then fill it with songs from anywhere in Pulse.</p>
 
       <form onSubmit={create} style={{ display: 'flex', gap: 10, maxWidth: 480, marginBottom: 28 }}>
         <div className="field" style={{ flex: 1, margin: 0 }}>
-          <input placeholder="Name a new playlist, e.g. Morning run" value={name} onChange={(e) => setName(e.target.value)} />
+          <input placeholder="Name a new list, e.g. Morning run" value={name} onChange={(e) => setName(e.target.value)} />
         </div>
         <button className="btn" type="submit"><Plus size={18} /> Create</button>
       </form>
 
-      {!playlists.length && <div className="empty">No playlists yet. Create one, then add songs with the ＋ button.</div>}
+      {playlists && !playlists.length && <div className="empty">No lists yet. Create one, then add songs to it.</div>}
 
       <div className="grid">
-        {playlists.map((p, i) => (
+        {(playlists ?? []).map((p, i) => (
           <motion.div
             key={p.id}
             initial={{ opacity: 0, scale: 0.9 }}
@@ -50,11 +50,9 @@ export default function Library() {
             whileHover={{ y: -6 }}
           >
             <Link to={`/playlist/${p.id}`} className="album-card">
-              <div className="cover" style={{ background: `linear-gradient(135deg, ${COLORS[i % COLORS.length]}, #1a0b3d 120%)` }}>
-                <ListMusic size={48} />
-              </div>
+              <PlaylistCover covers={p.covers} seed={`list-${p.id}`} />
               <h3>{p.name}</h3>
-              <p>{p.song_count} {p.song_count === 1 ? 'song' : 'songs'}</p>
+              <p>Your list · {p.song_count} {p.song_count === 1 ? 'song' : 'songs'}</p>
             </Link>
           </motion.div>
         ))}

@@ -1,5 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
-import { streamUrl } from '../api'
+import { recordPlay, streamUrl } from '../api'
+
+const COUNT_AFTER_SECONDS = 30
 
 const PlayerContext = createContext(null)
 
@@ -14,6 +16,9 @@ export function PlayerProvider({ children }) {
   // Web Audio graph for the visualizer: <audio> -> analyser -> speakers. Built on first play,
   // because browsers only allow audio contexts after the user has interacted with the page.
   const graphRef = useRef(null)
+  // A listen counts once per load, after 30s of playback or when the song ends.
+  const countedRef = useRef(false)
+  const currentRef = useRef(null)
   const srcKeyRef = useRef(null)
   const ensureGraph = useCallback(() => {
     const Ctx = typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext)
@@ -43,6 +48,13 @@ export function PlayerProvider({ children }) {
   const [expanded, setExpanded] = useState(false)
 
   const current = index >= 0 ? queue[index] : null
+  currentRef.current = current
+
+  const countPlay = useCallback(() => {
+    if (countedRef.current || !currentRef.current) return
+    countedRef.current = true
+    recordPlay(currentRef.current.id)
+  }, [])
 
   // Load a new source whenever the current track changes.
   useEffect(() => {
@@ -51,6 +63,7 @@ export function PlayerProvider({ children }) {
     const key = streamUrl(current)
     if (srcKeyRef.current !== key) {
       srcKeyRef.current = key
+      countedRef.current = false
       audio.src = streamUrl(current)
       setProgress(0)
       setDuration(current.duration_seconds ?? 0)
@@ -88,11 +101,16 @@ export function PlayerProvider({ children }) {
   useEffect(() => {
     const audio = audioRef.current
     if (!audio) return
-    const onTime = () => setProgress(audio.currentTime)
+    const onTime = () => {
+      setProgress(audio.currentTime)
+      if (audio.currentTime >= COUNT_AFTER_SECONDS) countPlay()
+    }
     const onMeta = () => Number.isFinite(audio.duration) && setDuration(audio.duration)
     const onPlay = () => setIsPlaying(true)
     const onPause = () => setIsPlaying(false)
     const onEnded = () => {
+      countPlay()
+      countedRef.current = false // a repeat or replay counts again
       if (repeat) {
         audio.currentTime = 0
         audio.play()
@@ -110,7 +128,7 @@ export function PlayerProvider({ children }) {
       audio.removeEventListener('pause', onPause)
       audio.removeEventListener('ended', onEnded)
     }
-  }, [next, repeat])
+  }, [next, repeat, countPlay])
 
   const playQueue = useCallback((songs, startIndex = 0) => {
     if (!songs?.length) return
